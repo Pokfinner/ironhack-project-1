@@ -1,47 +1,39 @@
 # Ironhack note - This file is for running in docker compose with prebuilt images
 # Use these if you're stuck, or if you want to start slowly migrating from external images into your own.
-
+ 
 services:
   vote:
-    image: pokfinner/vote:latest
- #  build: ./vote
+    image: cc1737/voting-app
     depends_on:
       redis:
         condition: service_healthy 
     ports:
       - "8080:80"
-    environment:
-      VOTING_MODE: ${VOTING_MODE:-every-click}
     networks:
+      - front-tier
       - back-tier
-
+ 
   result:
-    image: pokfinner/result:latest
- #  build: ./result
+    image: cc1737/result-app
     depends_on:
       db:
         condition: service_healthy 
-    environment:
-      PG_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in a .env file next to docker-compose.yml}
     ports:
       - "8081:80"
     networks:
+      - front-tier
       - back-tier
-
+ 
   worker:
- #  build: ./worker
-    image: pokfinner/worker:latest
+    image: cc1737/worker-app
     depends_on:
       redis:
         condition: service_healthy 
       db:
         condition: service_healthy 
-    environment:
-      VOTING_MODE: ${VOTING_MODE:-every-click}
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in a .env file next to docker-compose.yml}
     networks:
       - back-tier
-
+ 
   redis:
     image: redis:alpine
     volumes:
@@ -51,24 +43,24 @@ services:
       interval: "5s"
     networks:
       - back-tier
-
+ 
   db:
-    image: postgres:18-alpine
+    image: postgres:15-alpine
     environment:
       POSTGRES_USER: "postgres"
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in a .env file next to docker-compose.yml}
+      POSTGRES_PASSWORD: "postgres"
     volumes:
-      # Postgres 18 and later keep data in a versioned subfolder of /var/lib/postgresql
-      - "db-data:/var/lib/postgresql"
+      - "db-data:/var/lib/postgresql/data"
       - "./healthchecks:/healthchecks"
     healthcheck:
       test: /healthchecks/postgres.sh
       interval: "5s"
     networks:
       - back-tier
-
+ 
 volumes:
   db-data:
-
+ 
 networks:
+  front-tier:
   back-tier:
